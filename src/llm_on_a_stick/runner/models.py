@@ -204,17 +204,31 @@ def _sampling_entries() -> list[dict[str, Any]]:
     return entries
 
 
-def recommended_sampling(model: str) -> tuple[dict[str, float], str]:
-    """Sampling settings for a model name (the part after provider/) from data/sampling.yaml, and where
-    they came from. Models the file doesn't list get temperature 0."""
+def _sampling_entry(model: str) -> dict[str, Any] | None:
     name = model.lower()
     for e in _sampling_entries():
         if any(fnmatchcase(name, str(p).lower()) for p in e["match"]):
-            values = {"temperature": float(e["temperature"])}
-            if isinstance(e.get("top_p"), (int, float)):
-                values["top_p"] = float(e["top_p"])
-            return values, f"data/sampling.yaml: {e.get('name') or e['match'][0]}"
-    return {"temperature": DEFAULT_TEMPERATURE}, "default"
+            return e
+    return None
+
+
+def keeps_reasoning(model: str) -> bool:
+    """Whether data/sampling.yaml says this model wants its earlier reasoning sent back in a tool loop
+    (`keep_reasoning: true`). It is about the model, not sampling, so --temperature doesn't change it."""
+    e = _sampling_entry(model)
+    return bool(e and e.get("keep_reasoning") is True)
+
+
+def recommended_sampling(model: str) -> tuple[dict[str, float], str]:
+    """Sampling settings for a model name (the part after provider/) from data/sampling.yaml, and where
+    they came from. Models the file doesn't list get temperature 0."""
+    e = _sampling_entry(model)
+    if e is None:
+        return {"temperature": DEFAULT_TEMPERATURE}, "default"
+    values = {"temperature": float(e["temperature"])}
+    if isinstance(e.get("top_p"), (int, float)):
+        values["top_p"] = float(e["top_p"])
+    return values, f"data/sampling.yaml: {e.get('name') or e['match'][0]}"
 
 
 def make_client(
@@ -233,7 +247,7 @@ def make_client(
             sampling, source = {"temperature": temperature}, "--temperature"
         else:
             sampling, source = recommended_sampling(m.model)
-        return OpenAIClient(m, sampling, source, max_output_tokens)
+        return OpenAIClient(m, sampling, source, max_output_tokens, keeps_reasoning(m.model))
     if m.endpoint.kind == "anthropic":
         return AnthropicClient(m, effort, max_output_tokens, thinking)
     return ScriptClient(m)
@@ -303,6 +317,7 @@ class OpenAIClient:
         sampling: dict[str, float],
         sampling_source: str = "",
         max_output_tokens: int = MAX_OUTPUT_TOKENS,
+        keep_reasoning: bool = False,
     ) -> None:
         self.spec = spec
         self.max_output_tokens = max_output_tokens
@@ -311,6 +326,12 @@ class OpenAIClient:
         # Sent with every request; anything not in it (top_k, min_p...) stays at the server's defaults.
         self.sampling: dict[str, Any] = dict(sampling)
         self.sampling_source = sampling_source
+        # Send each reply's reasoning back with the kept assistant message, for models whose chat template
+        # reads it in a tool loop (data/sampling.yaml: `keep_reasoning: true`). Otherwise the history holds
+        # only the visible text and the tool calls.
+        self.keep_reasoning = keep_reasoning
+        if keep_reasoning:
+            self.sampling_source = f"{sampling_source}; reasoning kept".lstrip("; ")
 
     def headers(self) -> dict[str, str]:
         key = api_key(self.spec)
@@ -389,6 +410,7 @@ class OpenAISession:
         body.update(c.sampling)
         content: list[str] = []
         reasoning: list[str] = []
+        field = "reasoning_content"
         slots: dict[int, dict[str, Any]] = {}  # tool calls, assembled from their deltas
         finish, usage = "", dict[str, Any]()
         chars, next_check = 0, LOOP_CHECK_EVERY
@@ -404,6 +426,8 @@ class OpenAISession:
                         chars += len(delta["content"])
                     thought = delta.get("reasoning_content") or delta.get("reasoning")
                     if thought:
+                        # Sent back, if at all, under the name this server used for it.
+                        field = "reasoning_content" if delta.get("reasoning_content") else "reasoning"
                         reasoning.append(thought)
                         chars += len(thought)
                     for i, tc in enumerate(delta.get("tool_calls") or []):
@@ -450,6 +474,8 @@ class OpenAISession:
         kept: dict[str, Any] = {"role": "assistant", "content": "" if stopped else text}
         if raw_calls:
             kept["tool_calls"] = raw_calls
+        if c.keep_reasoning and reasoning and not stopped:
+            kept[field] = "".join(reasoning)
         self.messages.append(kept)
         if usage:
             read, wrote = int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
