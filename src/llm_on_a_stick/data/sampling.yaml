@@ -6,6 +6,10 @@
 #   The first entry that matches wins, so put specific entries before general ones.
 # - `temperature` (required) and `top_p` (optional) are sent with every request. Other settings (top_k,
 #   min_p...) aren't: not every server accepts them, so they stay at the server's / model's defaults.
+# - `keep_reasoning: true` (optional): send the model's reasoning back with each of its earlier turns, in
+#   the field the server returned it in (`reasoning` or `reasoning_content`). Only for models whose card or
+#   chat template says they read it in a tool loop; say where in `source`. Left out: the history holds only
+#   the visible text and the tool calls. Recorded in `sampling_source` as "reasoning kept".
 # - `source`: where the values come from, so they can be checked when the file is updated.
 #
 # A model that matches nothing runs at temperature 0. `--temperature` on the command line overrides this
@@ -17,37 +21,63 @@ models:
     match: ["gemma4*", "gemma-4*", "*/gemma-4*", "*/gemma4*"]  # all sizes (12b, 26b, ...)
     temperature: 1.0
     top_p: 0.95  # Google also gives top_k 64 (Ollama's gemma4 Modelfiles set it)
+    keep_reasoning: true
     source: "Google's Gemma defaults (1.0 / 0.95 / top_k 64), as in Ollama's gemma4:12b and gemma4:26b
-      Modelfiles (checked 2026-11-08)"
+      Modelfiles (checked 2026-11-08). keep_reasoning: google/gemma-4-12B-it's chat_template.jinja renders
+      reasoning / reasoning_content of assistant turns after the last user message, and
+      https://ai.google.dev/gemma/docs/capabilities/thinking says not to remove thoughts between the tool
+      calls of one turn (checked 2026-12-04)"
 
   - name: Gemma 3
     match: ["gemma3*", "gemma-3*", "*/gemma-3*", "*/gemma3*"]
     temperature: 1.0
     top_p: 0.95
-    source: "Gemma team via LM Studio's Gemma 3 preset (1.0 / 0.95 / top_k 64)"
+    source: "Gemma team via LM Studio's Gemma 3 preset (1.0 / 0.95 / top_k 64)"  # no thinking: nothing to keep
 
   - name: DeepSeek V4
     match: ["deepseek-v4*", "*/deepseek-v4*"]
     temperature: 1.0
     top_p: 0.95  # DeepSeek: 0.95 for agentic use (this benchmark), 1.0 otherwise
-    source: "https://unsloth.ai/docs/models/deepseek-v4"
+    keep_reasoning: true
+    source: "https://unsloth.ai/docs/models/deepseek-v4. keep_reasoning: deepseek-ai/DeepSeek-V4.1-Flash's
+      chat_template.jinja drops earlier thinking by default, but not when tools are in use (it then renders
+      reasoning_content of every assistant turn); DeepSeek's API rejects a tool loop without it (checked
+      2026-12-04)"
 
   - name: Inkling 2 Mini
     match: ["inkling-2*", "inkling2*", "*/inkling-2*", "*/inkling2*"]  # any quantisation (sq-20, ud-q4_k_xl...)
     temperature: 1.0
     top_p: 1.0  # plus top_k 0 and min_p 0.0: no truncation at all
     source: "https://unsloth.ai/docs/models/inkling-2-mini (1.0 / 1.0 / top_k 0 / min_p 0.0); temperature 1.0
-      is also in thinkingmachines/Inkling-2-Mini's generation_config.json (checked 2026-11-23)"
+      is also in thinkingmachines/Inkling-2-Mini's generation_config.json (checked 2026-11-23).
+      keep_reasoning: its chat_template.jinja renders reasoning_content of every assistant turn that has
+      one (checked 2026-12-04)"
+    keep_reasoning: true
 
   - name: Qwen3.8 Flash Next (thinking mode, its default)
     match: ["qwen3.8*", "qwen-3.8*", "*/qwen3.8*", "*/qwen-3.8*"]
     temperature: 1.0
     top_p: 0.95  # plus top_k 20; non-thinking mode would be 0.7 / 0.8 with presence_penalty 1.5
     source: "https://huggingface.co/Qwen/Qwen3.8-Flash-Next (best practices, thinking mode: 1.0 / 0.95 /
-      top_k 20; checked 2026-11-11)"
+      top_k 20; checked 2026-11-11). keep_reasoning: the same card says thinking blocks of all earlier
+      messages are kept by default (preserve_thinking), and its chat_template.jinja renders reasoning_content
+      that way (checked 2026-12-04)"
+    keep_reasoning: true
+
+  - name: Qwen4 (thinking mode, its default)
+    match: ["qwen4*", "qwen-4*", "*/qwen4*", "*/qwen-4*"]
+    temperature: 1.0
+    top_p: 0.95  # plus top_k 20, min_p 0
+    keep_reasoning: true
+    source: "Ollama's qwen4:latest Modelfile (1.0 / 0.95 / top_k 20 / min_p 0; checked 2026-12-04).
+      keep_reasoning: https://huggingface.co/Qwen/Qwen4-35B-A3B says preserve_thinking is enabled by default
+      and its example sends reasoning_content back with the assistant message (checked 2026-12-04)"
 
   - name: Qwen3 (original release; thinking mode)
     match: ["qwen3:*", "qwen3-[0-9]*", "*/qwen3-[0-9]*"]  # not qwen3.5 / qwen3.6: they differ
     temperature: 0.6
     top_p: 0.95  # plus top_k 20; the model card warns against greedy decoding (temperature 0)
-    source: "Qwen3 model cards, best practices (thinking mode: 0.6 / 0.95 / top_k 20)"
+    keep_reasoning: true
+    source: "Qwen3 model cards, best practices (thinking mode: 0.6 / 0.95 / top_k 20). keep_reasoning:
+      Qwen/Qwen3-8B's chat template renders reasoning_content of assistant turns after the last user message,
+      i.e. through a tool loop (checked 2026-12-04)"
