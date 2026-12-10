@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.0](https://github.com/Jitter00/llm-on-a-stick/compare/v0.31.0...v0.32.0) (2026-12-04)
+
+
+### Features
+
+* **runner:** send a model's reasoning back in tool loops, add qwen4 sampling ([#93](https://github.com/Jitter00/llm-on-a-stick/issues/93)) ([1c5e4cb](https://github.com/Jitter00/llm-on-a-stick/commit/1c5e4cb5407ab291918536732378b2c185138c90))
+
 ## [0.31.0](https://github.com/Jitter00/llm-on-a-stick/compare/v0.30.0...v0.31.0) (2026-11-25)
 
 

@@ -116,7 +116,7 @@ def _as_events(completion: dict[str, Any]) -> list[dict[str, Any]]:
     def delta(d: dict[str, Any]) -> None:
         events.append({"choices": [{"index": 0, "delta": d, "finish_reason": None}]})
 
-    for key in ("reasoning_content", "content"):
+    for key in ("reasoning_content", "reasoning", "content"):
         text = msg.get(key) or ""
         if text:
             delta({key: text[: len(text) // 2]})
@@ -176,6 +176,37 @@ def test_openai_adapter_round_trip() -> None:
         assert sent["tools"][0]["function"]["name"] == "run_command"
         assert [m["role"] for m in sent["messages"]] == ["system", "user", "assistant", "tool", "tool"]
         assert sent["messages"][2]["tool_calls"][1]["id"] == "call_1"
+    finally:
+        server.close()
+
+
+@pytest.mark.parametrize(
+    ("model", "field", "kept"),
+    [
+        ("qwen4:latest", "reasoning", True),  # keep_reasoning in data/sampling.yaml
+        ("qwen4:latest", "reasoning_content", True),  # sent back under the server's own name for it
+        ("gemma3:12b", "reasoning", False),  # no keep_reasoning in its entry
+    ],
+)
+def test_openai_adapter_keeps_reasoning_for_models_that_want_it(model: str, field: str, kept: bool) -> None:
+    call = {
+        "id": "c1",
+        "type": "function",
+        "function": {"name": "run_command", "arguments": '{"command": "ls"}'},
+    }
+    first = _completion(calls=[call])
+    first["choices"][0]["message"][field] = "list the files first"
+    server = _Server([first, _completion("all done")], [model])
+    try:
+        client = models.make_client(f"strata/{model}", server.url)
+        assert ("reasoning kept" in client.sampling_source) is kept
+        s = client.new_session("sys", "do it", [loop.RUN_COMMAND], {})
+        assert s.step().reasoning == "list the files first"
+        s.add_results([ToolResult("c1", "a b")])
+        s.step()
+        sent = server.requests[1]["messages"][2]
+        assert sent.get(field) == ("list the files first" if kept else None)
+        assert ({"reasoning", "reasoning_content"} - {field}).pop() not in sent
     finally:
         server.close()
 
@@ -671,7 +702,8 @@ def test_recommended_sampling_from_the_file(model: str, temperature: float, sour
 
 def test_temperature_option_overrides_the_file() -> None:
     c = models.make_client("ollama/gemma4:26b", temperature=0.0)
-    assert (c.sampling, c.sampling_source) == ({"temperature": 0.0}, "--temperature")
+    # keep_reasoning is about the model, not sampling: --temperature leaves it on
+    assert (c.sampling, c.sampling_source) == ({"temperature": 0.0}, "--temperature; reasoning kept")
     c = models.make_client("ollama/gemma4:26b")
     assert c.sampling == {"temperature": 1.0, "top_p": 0.95} and "Gemma 4" in c.sampling_source
     assert models.make_client("ollama/unknown-model").sampling == {"temperature": 0.0}
