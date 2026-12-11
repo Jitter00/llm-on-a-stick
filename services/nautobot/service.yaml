@@ -44,7 +44,7 @@ snapshot:
 # and GraphQL ones (not circuits, virtualisation, jobs, users, webhooks...).
 mcp:
   server: nautobot
-  version: 0.2.5
+  version: 0.2.8
   env:
     NAUTOBOT_URL: http://127.0.0.1:${STICK_NAUTOBOT_PORT:-8082}
     NAUTOBOT_TOKEN: ${STICK_NAUTOBOT_TOKEN:-0123456789abcdef0123456789abcdef01234567}

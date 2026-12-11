@@ -41,7 +41,7 @@ COPY stick-mcp-entrypoint.sh /usr/local/bin/stick-mcp-entrypoint
 
 # Raise together with MCP_IMAGE_VERSION in src/llm_on_a_stick/runner/mcp.py when a server or its version
 # changes: `stick run` rebuilds an older stick-mcp:dev instead of running tasks against other tools.
-LABEL stick.mcp.version="7"
+LABEL stick.mcp.version="8"
 
 ENV PYTHONUNBUFFERED=1
 WORKDIR /root
