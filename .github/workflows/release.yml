@@ -35,6 +35,18 @@ jobs:
           # on this repo only); without it we fall back to GITHUB_TOKEN.
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
 
+      # Merge the Release PR by itself once ci-ok passes, so a release (and the PyPI publish) needs
+      # no manual step. Needs the PAT: a merge made with GITHUB_TOKEN would not start this workflow
+      # again, so nothing would be tagged or published. `|| '{}'`: env is evaluated even when `if`
+      # skips the step.
+      - name: Auto-merge the Release PR
+        if: steps.rp.outputs.pr && env.HAS_PAT == 'true'
+        env:
+          HAS_PAT: ${{ secrets.RELEASE_PLEASE_TOKEN != '' }}
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          PR: ${{ fromJSON(steps.rp.outputs.pr || '{}').number }}
+        run: gh pr merge "$PR" --auto --squash --repo "$GITHUB_REPOSITORY"
+
   build:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
