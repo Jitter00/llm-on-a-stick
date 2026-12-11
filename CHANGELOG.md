@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.1](https://github.com/Jitter00/llm-on-a-stick/compare/v0.32.0...v0.32.1) (2026-12-11)
+
+
+### Bug fixes
+
+* **nautobot:** move nautobot-mcp to 0.2.8 so the model sees why a call failed ([#98](https://github.com/Jitter00/llm-on-a-stick/issues/98)) ([bd6b3b5](https://github.com/Jitter00/llm-on-a-stick/commit/bd6b3b5d3aba5bee14c0639926ee1b0c6d74977a))
+
 ## [0.32.0](https://github.com/Jitter00/llm-on-a-stick/compare/v0.31.0...v0.32.0) (2026-12-04)
 
 
