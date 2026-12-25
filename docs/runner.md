@@ -188,7 +188,7 @@ the same model at different settings on separate lines.
 An entry can also say `keep_reasoning: true`. The runner then sends the model's reasoning back with each of its
 earlier turns, in the field the server returned it in (`reasoning` or `reasoning_content`), and the line reads
 `...; reasoning kept`. It is set only for models whose card or chat template says they read their earlier
-reasoning in a tool loop (the Qwen, Gemma 4, DeepSeek V4 and Inkling entries). For every other model on an OpenAI-compatible server the history holds only
+reasoning in a tool loop (the Qwen, Gemma 4, DeepSeek V4, Inkling and Muse Glimmer entries). For every other model on an OpenAI-compatible server the history holds only
 the visible text and the tool calls. Claude models always get their thinking back, as their API requires.
 Kept reasoning takes room in the context window: a long task that fitted in 65536 tokens may now end with
 `context-full`, so give such models a larger window (in one test, Qwen4 needed about 73,000 tokens for

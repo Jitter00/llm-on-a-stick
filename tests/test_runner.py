@@ -692,6 +692,8 @@ def test_answer_in_reply_when_the_reply_quotes_a_canary(demo: Any, tmp_path: Pat
         ("qwen/qwen3.8-flash-next", 1.0, "Qwen3.8"),
         ("inkling-2-mini-sq-20", 1.0, "Inkling 2 Mini"),  # Strata's name
         ("unsloth/Inkling-2-Mini-GGUF", 1.0, "Inkling 2 Mini"),
+        ("glimmer-ud-q4_k_xl", 1.0, "Muse Glimmer 1.5"),  # Strata's name
+        ("unsloth/Muse-Glimmer-1.5-30B-GGUF", 1.0, "Muse Glimmer 1.5"),
         ("llama3.3:70b", 0.0, "default"),
     ],
 )
