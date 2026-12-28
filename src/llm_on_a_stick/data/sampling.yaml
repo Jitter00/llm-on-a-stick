@@ -54,6 +54,16 @@ models:
       one (checked 2026-12-04)"
     keep_reasoning: true
 
+  - name: Muse Glimmer 1.5
+    # Strata names it without the maker's prefix or the version: glimmer-ud-q4_k_xl
+    match: ["muse-glimmer-1.5*", "muse-glimmer1.5*", "*/muse-glimmer-1.5*", "*/muse-glimmer1.5*", "glimmer-*"]
+    temperature: 1.0
+    top_p: 0.95  # plus top_k 64; reasoning effort stays at the model's default, xhigh
+    keep_reasoning: true
+    source: "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B (generation_config.json: 1.0 / 0.95 /
+      top_k 64; checked 2026-12-25). keep_reasoning: its chat_template.jinja renders reasoning_content /
+      reasoning of every assistant turn that has one (checked 2026-12-25)"
+
   - name: Qwen3.8 Flash Next (thinking mode, its default)
     match: ["qwen3.8*", "qwen-3.8*", "*/qwen3.8*", "*/qwen-3.8*"]
     temperature: 1.0
