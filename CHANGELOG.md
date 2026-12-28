@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.0](https://github.com/Jitter00/llm-on-a-stick/compare/v0.32.1...v0.33.0) (2026-12-28)
+
+
+### Features
+
+* **runner:** add Muse Glimmer 1.5 sampling ([#104](https://github.com/Jitter00/llm-on-a-stick/issues/104)) ([c7b5afb](https://github.com/Jitter00/llm-on-a-stick/commit/c7b5afb180f637d86a51b5873a85ebf4aa611065))
+
 ## [0.32.1](https://github.com/Jitter00/llm-on-a-stick/compare/v0.32.0...v0.32.1) (2026-12-11)
 
 
